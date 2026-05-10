@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>เงินห้อง-CPE67</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0F1A14;
+  --bg2:      #162010;
+  --surf:     #1C2B1F;
+  --surf2:    #243529;
+  --surf3:    #2C4033;
+  --bdr:      #2E4235;
+  --bdr2:     #3A5444;
+  --text:     #E8F0EB;
+  --text2:    #A8C4B0;
+  --text3:    #6A907A;
+  --green:    #4ADE80;
+  --green2:   #22C55E;
+  --green3:   #16A34A;
+  --green-bg: #14261C;
+  --amber:    #FBD24A;
+  --amber2:   #F59E0B;
+  --amber-bg: #251E0A;
+  --red:      #F87171;
+  --red2:     #EF4444;
+  --red-bg:   #250F0F;
+  --blue:     #60A5FA;
+  --font:     'Sarabun', sans-serif;
+  --mono:     'IBM Plex Mono', monospace;
+  --r:        12px;
+  --rsm:      8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh;-webkit-font-smoothing:antialiased;}
+
+/* LOADING */
+.overlay{position:fixed;inset:0;background:rgba(15,26,20,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:12px;}
+.spinner{width:32px;height:32px;border:3px solid var(--bdr2);border-top-color:var(--green2);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.overlay-txt{font-size:13px;color:var(--text2);font-family:var(--mono);}
+
+/* HEADER */
+.hdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:0 1rem;position:sticky;top:0;z-index:100;}
+.hdr-in{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:52px;gap:8px;}
+.logo{font-size:15px;font-weight:700;color:var(--green);letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.logo-sub{color:var(--text3);font-weight:400;font-size:13px;}
+.hdr-r{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.btn-sheet{font-size:12px;color:var(--green2);text-decoration:none;font-family:var(--mono);border:1px solid var(--bdr2);padding:5px 10px;border-radius:var(--rsm);white-space:nowrap;background:var(--green-bg);display:none;}
+.btn-sheet:hover{border-color:var(--green2);}
+.btn-ref{font-size:12px;padding:5px 10px;cursor:pointer;background:var(--surf2);color:var(--text2);border:1px solid var(--bdr2);border-radius:var(--rsm);font-family:var(--font);white-space:nowrap;transition:all .15s;}
+.btn-ref:hover{border-color:var(--green2);color:var(--green);}
+.btn-ref:disabled{opacity:.4;cursor:not-allowed;}
+.upd-txt{font-size:11px;color:var(--text3);font-family:var(--mono);display:none;}
+@media(max-width:400px){.upd-txt{display:none!important;}}
+
+/* WRAP */
+.wrap{max-width:900px;margin:0 auto;padding:1.25rem 1rem 3rem;}
+
+/* ALERT */
+.alert{padding:10px 14px;border-radius:var(--rsm);font-size:13px;margin-bottom:1.25rem;display:none;}
+.alert.show{display:block;}
+.a-err{background:var(--red-bg);color:var(--red);border:1px solid #5a1a1a;}
+.a-info{background:var(--green-bg);color:var(--green2);border:1px solid var(--bdr2);}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;margin-bottom:1.25rem;}
+@media(min-width:640px){.metrics{grid-template-columns:repeat(4,1fr);}}
+.metric{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1rem .9rem;position:relative;overflow:hidden;}
+.metric::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--green3);border-radius:var(--r) var(--r) 0 0;}
+.m-amber::before{background:var(--amber2);}
+.m-green::before{background:var(--green2);}
+.m-blue::before{background:var(--blue);}
+.m-lbl{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:4px;}
+.m-val{font-size:22px;font-weight:700;font-family:var(--mono);letter-spacing:-.04em;color:var(--text);}
+.m-green .m-val{color:var(--green);}
+.m-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+@media(max-width:360px){.m-val{font-size:18px;}}
+
+/* CHARTS */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem;}
+@media(max-width:580px){.charts-row{grid-template-columns:1fr;}}
+.chart-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem;}
+.chart-ttl{font-size:11px;font-weight:600;color:var(--text3);margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.06em;}
+.chart-wrap{position:relative;height:200px;}
+
+/* WITHDRAWALS */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;}
+.sec-ttl{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;}
+.sec-meta{font-size:11px;color:var(--text3);font-family:var(--mono);}
+.wd-box{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:1.25rem;}
+.wd-row{display:grid;grid-template-columns:1fr auto auto;gap:.75rem;padding:10px 14px;border-bottom:1px solid var(--bdr);align-items:center;}
+.wd-row:last-child{border-bottom:none;}
+.wd-head{background:var(--surf2);}
+.wd-head span{font-size:11px;font-family:var(--mono);color:var(--text3);}
+.wd-name{font-size:14px;font-weight:500;color:var(--text);}
+.wd-amt{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--red);}
+.wd-per{font-family:var(--mono);font-size:12px;color:var(--text3);}
+
+/* TABLE */
+.tbl-box{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;}
+.tbl-bar{padding:10px 12px;border-bottom:1px solid var(--bdr);background:var(--surf2);}
+.tbl-search{width:100%;font-family:var(--font);font-size:14px;padding:8px 12px;border:1px solid var(--bdr2);border-radius:var(--rsm);background:var(--surf);color:var(--text);outline:none;transition:border-color .15s;}
+.tbl-search::placeholder{color:var(--text3);}
+.tbl-search:focus{border-color:var(--green2);}
+#table-container{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);background:var(--surf2);padding:8px 12px;border-bottom:1px solid var(--bdr);white-space:nowrap;}
+thead th.r{text-align:right;}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--bdr);color:var(--text);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:var(--surf2);}
+td.r{text-align:right;font-family:var(--mono);font-size:13px;}
+tfoot td{padding:10px 12px;font-weight:700;font-family:var(--mono);font-size:12px;border-top:1px solid var(--bdr2);background:var(--surf2);text-align:right;}
+tfoot td:first-child{text-align:left;font-family:var(--font);color:var(--text2);font-size:13px;}
+
+.st-name{font-weight:500;font-size:14px;}
+.st-id{font-size:11px;color:var(--text3);font-family:var(--mono);}
+
+/* PERCENT BADGE */
+.pct-cell{display:flex;align-items:center;gap:7px;justify-content:flex-end;}
+.pct-badge{font-family:var(--mono);font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;}
+.p-full{background:#14261C;color:var(--green);border:1px solid var(--green3);}
+.p-over{background:#0A2018;color:#A0FFB8;border:1px solid #22C55E;}
+.p-part{background:var(--amber-bg);color:var(--amber);border:1px solid #6B4A0A;}
+.p-zero{background:var(--red-bg);color:var(--red);border:1px solid #5a1a1a;}
+.mini-bar-wrap{width:40px;height:4px;background:var(--surf3);border-radius:99px;overflow:visible;flex-shrink:0;position:relative;}
+.mini-bar{height:4px;border-radius:99px;transition:width .6s ease;max-width:100%;}
+.mb-g{background:var(--green2);}
+.mb-a{background:var(--amber);}
+.mb-r{background:var(--red2);}
+
+/* hide on small mobile */
+@media(max-width:500px){
+  .col-id,.col-share{display:none;}
+  td.r{font-size:12px;}
+  .st-name{font-size:13px;}
+  .pct-badge{font-size:11px;padding:1px 6px;}
+}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3);font-size:14px;}
+
+/* FOOTER */
+footer{text-align:center;padding:1.5rem 1rem;font-size:11px;color:var(--text3);font-family:var(--mono);border-top:1px solid var(--bdr);}
+</style>
+</head>
+<body>
+
+<div id="overlay" class="overlay">
+  <div class="spinner"></div>
+  <div class="overlay-txt">กำลังโหลดข้อมูล...</div>
+</div>
+
+<div class="hdr">
+  <div class="hdr-in">
+    <div class="logo">💰 กองทุนห้อง<span class="logo-sub" id="room-name"></span></div>
+    <div class="hdr-r">
+      <span class="upd-txt" id="upd-txt"></span>
+      <a class="btn-sheet" id="btn-sheet" href="#" target="_blank">↗ Sheets</a>
+      <button class="btn-ref" id="btn-load" onclick="loadData()">↻ รีเฟรช</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="alert a-err" id="a-err"></div>
+  <div class="alert a-info" id="a-info"></div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="m-lbl">ยอดรวมห้อง</div>
+      <div class="m-val" id="m-total">—</div>
+      <div class="m-sub" id="m-students">—</div>
+    </div>
+    <div class="metric m-amber">
+      <div class="m-lbl">รายการเบิก</div>
+      <div class="m-val" id="m-withdrawn">—</div>
+      <div class="m-sub" id="m-wd-count">—</div>
+    </div>
+    <div class="metric m-green">
+      <div class="m-lbl">ยอดคงเหลือ</div>
+      <div class="m-val" id="m-remaining">—</div>
+      <div class="m-sub">หลังหักเบิก</div>
+    </div>
+    <div class="metric m-blue">
+      <div class="m-lbl">จ่ายครบ ฿300</div>
+      <div class="m-val" id="m-avg">—</div>
+      <div class="m-sub" id="m-avg-sub">จาก — คน</div>
+    </div>
+  </div>
+
+  <div class="charts-row" id="charts-sec" style="display:none;">
+    <div class="chart-card">
+      <div class="chart-ttl">ยอดเงินเก็บ Top 10</div>
+      <div class="chart-wrap"><canvas id="chart-bar"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-ttl">คงเหลือ vs. เบิก</div>
+      <div class="chart-wrap"><canvas id="chart-donut"></canvas></div>
+    </div>
+  </div>
+
+  <div id="wd-sec" style="display:none;">
+    <div class="sec-head" style="margin-top:1rem;">
+      <span class="sec-ttl">รายการเบิก</span>
+    </div>
+    <div class="wd-box">
+      <div class="wd-row wd-head">
+        <span>รายการ</span><span>ยอดเบิก</span><span>เฉลี่ย/คน</span>
+      </div>
+      <div id="wd-inner"></div>
+    </div>
+  </div>
+
+  <div class="sec-head" style="margin-top:1.5rem;">
+    <span class="sec-ttl">รายชื่อนักศึกษา</span>
+    <span class="sec-meta" id="tbl-meta"></span>
+  </div>
+  <div class="tbl-box">
+    <div class="tbl-bar">
+      <input class="tbl-search" id="search" type="search" placeholder="🔍  ค้นหาชื่อ หรือ รหัสนักศึกษา..." oninput="filterTable()">
+    </div>
+    <div id="table-container">
+      <div class="empty">กำลังโหลด...</div>
+    </div>
+  </div>
+</div>
+
+<footer>กองทุนห้อง Dashboard &nbsp;•&nbsp; <span id="ft-room"></span> &nbsp;•&nbsp; <span id="ft-time"></span></footer>
+
+<script>
+/* ══════════════════════════════
+   CONFIG — แก้ตรงนี้เท่านั้น
+   ══════════════════════════════ */
+const CSV_URL     = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTAyudcQ6mmIvhgoMVN7Z4gB4Jkl3aY56SfbFoHa_MR6-dQW9qAPrMChmXCatMRnf_bjCIYQFLEu6kP/pub?gid=867983174&single=true&output=csv';
+const SHEETS_URL  = 'https://docs.google.com/spreadsheets/d/1Dj7K43UX3GHYFkpBypDaSHvuAtCIfdDWUJYTaeBmVwo/edit?usp=sharing';
+const ROOM_NAME   = 'CPE67';
+const TARGET      = 300;   // ฿300 = 100%
+
+/* คอลัมน์ */
+const C_ID    = 1;
+const C_PRE   = 2;
+const C_FNAME = 3;
+const C_LNAME = 4;
+const C_SUM1  = 21;  // ยอดรวม ภาค 2/67
+const C_S2    = 23;  // เริ่ม week ภาค 1/68
+const C_E2    = 37;  // จบ week ภาค 1/68
+/* ══════════════════════════════ */
+
+let all = [], wds = [], barC = null, donutC = null;
+const fmt  = n => '฿' + Math.round(n).toLocaleString('th-TH');
+const pctS = n => Math.round(n) + '%';
+
+function showAlert(t, msg) {
+  ['err','info'].forEach(k => document.getElementById('a-'+k).classList.remove('show'));
+  if (!msg) return;
+  const el = document.getElementById('a-'+t);
+  el.textContent = msg; el.classList.add('show');
+}
+
+function loadData() {
+  const btn = document.getElementById('btn-load');
+  btn.disabled = true; btn.textContent = '⏳';
+  document.getElementById('overlay').style.display = 'flex';
+  showAlert('info', null);
+  Papa.parse(CSV_URL, {
+    download: true, skipEmptyLines: true,
+    complete(r) {
+      btn.disabled = false; btn.textContent = '↻ รีเฟรช';
+      document.getElementById('overlay').style.display = 'none';
+      parseData(r.data);
+    },
+    error(e) {
+      btn.disabled = false; btn.textContent = '↻ รีเฟรช';
+      document.getElementById('overlay').style.display = 'none';
+      showAlert('err', 'โหลดไม่สำเร็จ: ' + e.message);
+    }
+  });
+}
+
+function parseData(rows) {
+  if (!rows || rows.length < 2) { showAlert('err','ไม่พบข้อมูล'); return; }
+  all = []; wds = [];
+  let totalWD = 0;
+  for (const row of rows) {
+    let id = (row[C_ID]||'').toString().trim();
+    if (/^\d+\.?\d*[eE][+\-]?\d+$/.test(id)) id = Math.round(parseFloat(id)).toString();
+    if (/^\d{5,}$/.test(id)) {
+      const s1 = parseFloat((row[C_SUM1]||'0').toString().replace(/,/g,''))||0;
+      let s2 = 0;
+      for (let c=C_S2; c<=C_E2 && c<row.length; c++) {
+        const v = parseFloat((row[c]||'').toString().replace(/,/g,''));
+        if (!isNaN(v) && v>0) s2 += v;
+      }
+      all.push({ id, prefix:(row[C_PRE]||'').toString().trim(), fname:(row[C_FNAME]||'').toString().trim(), lname:(row[C_LNAME]||'').toString().trim(), total: s1+s2 });
+    } else {
+      const lbl = (row[19]||row[20]||row[18]||'').toString().trim();
+      const amt = parseFloat((row[C_SUM1]||'').toString().replace(/,/g,''))||0;
+      if (lbl && amt>0 && (lbl.includes('เบิก')||lbl.includes('ค่า')||lbl.includes('จ่าย')||lbl.includes('หัก'))) {
+        wds.push({ lbl, amt }); totalWD += amt;
+      }
+    }
+  }
+  if (!all.length) { showAlert('err','ไม่พบข้อมูลนักศึกษา'); return; }
+  render(totalWD);
+}
+
+function render(totalWD) {
+  const total = all.reduce((s,x)=>s+x.total,0);
+  const n = all.length;
+  const rem = total - totalWD;
+  const avg = n>0 ? rem/n : 0;
+  const wdPP = n>0 ? totalWD/n : 0;
+  all.forEach(st => {
+    st.share   = wdPP;
+    st.balance = st.total - wdPP;
+    st.pct     = TARGET>0 ? (st.total/TARGET)*100 : 0;
+  });
+
+  // header
+  document.getElementById('room-name').textContent = ' ' + ROOM_NAME;
+  document.getElementById('ft-room').textContent = ROOM_NAME;
+  const now = new Date();
+  const ts = now.toLocaleString('th-TH',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
+  const upd = document.getElementById('upd-txt');
+  upd.textContent = ts; upd.style.display='block';
+  document.getElementById('ft-time').textContent = 'อัพเดท ' + ts;
+  const sb = document.getElementById('btn-sheet');
+  sb.href = SHEETS_URL; sb.style.display='inline-block';
+
+  // metrics
+  document.getElementById('m-total').textContent = fmt(total);
+  document.getElementById('m-students').textContent = n + ' คน';
+  document.getElementById('m-withdrawn').textContent = fmt(totalWD);
+  document.getElementById('m-wd-count').textContent = wds.length + ' รายการ';
+  document.getElementById('m-remaining').textContent = fmt(rem);
+  const paidFull = all.filter(st => st.total >= TARGET).length;
+  document.getElementById('m-avg').textContent = paidFull + ' คน';
+  document.getElementById('m-avg-sub').textContent = `จาก ${n} คน (${Math.round(paidFull/n*100)}%)`;
+
+  // withdrawals
+  if (wds.length>0) {
+    document.getElementById('wd-sec').style.display='block';
+    document.getElementById('wd-inner').innerHTML = wds.map(w=>`
+      <div class="wd-row">
+        <span class="wd-name">${w.lbl}</span>
+        <span class="wd-amt">${fmt(w.amt)}</span>
+        <span class="wd-per">${fmt(n>0?w.amt/n:0)}</span>
+      </div>`).join('');
+  }
+
+  // charts
+  document.getElementById('charts-sec').style.display='grid';
+  renderCharts(total, totalWD, rem);
+
+  // table
+  document.getElementById('tbl-meta').textContent = n + ' คน';
+  renderTable(all);
+}
+
+function renderCharts(total, wd, rem) {
+  const top = [...all].sort((a,b)=>b.total-a.total).slice(0,10);
+  const cols = top.map(s => s.pct>=100?'#22C55E':s.pct>=50?'#F59E0B':'#EF4444');
+  if (barC) barC.destroy();
+  barC = new Chart(document.getElementById('chart-bar'),{
+    type:'bar',
+    data:{ labels:top.map(s=>s.fname), datasets:[{ data:top.map(s=>s.total), backgroundColor:cols, borderRadius:4, borderSkipped:false }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ grid:{display:false}, ticks:{font:{family:'Sarabun',size:10},color:'#6A907A'} },
+        y:{ grid:{color:'#1C2B1F'}, border:{dash:[3,3]}, ticks:{font:{family:'IBM Plex Mono',size:10},color:'#6A907A',callback:v=>'฿'+v.toLocaleString()} }
+      }
+    }
+  });
+  if (donutC) donutC.destroy();
+  donutC = new Chart(document.getElementById('chart-donut'),{
+    type:'doughnut',
+    data:{ labels:['ยอดคงเหลือ','รายการเบิก'], datasets:[{ data:[Math.max(0,rem),wd], backgroundColor:['#22C55E','#F59E0B'], borderWidth:0, hoverOffset:6 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'68%',
+      plugins:{
+        legend:{ position:'bottom', labels:{font:{family:'Sarabun',size:12},color:'#A8C4B0',padding:14,boxWidth:10,boxHeight:10} },
+        tooltip:{ callbacks:{ label:ctx=>' '+ctx.label+': ฿'+Math.round(ctx.raw).toLocaleString('th-TH') } }
+      }
+    }
+  });
+}
+
+function renderTable(students) {
+  if (!students.length) {
+    document.getElementById('table-container').innerHTML=`<div class="empty">ไม่พบข้อมูล</div>`;
+    return;
+  }
+  const ts = students.reduce((s,x)=>s+x.total,0);
+  const bs = students.reduce((s,x)=>s+x.balance,0);
+
+  const rows = students.map((st,i)=>{
+    const pct = st.pct;
+    const barW = Math.min(pct,100);
+    const barCls = pct>=100?'mb-g':pct>=50?'mb-a':'mb-r';
+    // badge: >100% = โอเวอร์, 100% = เต็ม, >0 = บางส่วน, 0 = ยังไม่จ่าย
+    let bCls, bTxt;
+    if (pct>100)      { bCls='p-over'; bTxt=pctS(pct); }
+    else if (pct===100){ bCls='p-full'; bTxt='100%'; }
+    else if (pct>0)   { bCls='p-part'; bTxt=pctS(pct); }
+    else              { bCls='p-zero'; bTxt='0%'; }
+    const balCol = st.balance>=0 ? 'var(--green)' : 'var(--red)';
+    return `<tr>
+      <td style="width:30px;text-align:center;color:var(--text3);font-family:var(--mono);font-size:11px;">${i+1}</td>
+      <td>
+        <div class="st-name">${st.prefix}${st.fname} ${st.lname}</div>
+        <div class="st-id col-id">${st.id}</div>
+      </td>
+      <td class="r">${fmt(st.total)}</td>
+      <td class="r col-share" style="color:var(--amber);">-${fmt(st.share)}</td>
+      <td class="r" style="color:${balCol};font-weight:600;">${fmt(st.balance)}</td>
+      <td>
+        <div class="pct-cell">
+          <div class="mini-bar-wrap"><div class="mini-bar ${barCls}" style="width:${barW}%"></div></div>
+          <span class="pct-badge ${bCls}">${bTxt}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('table-container').innerHTML=`
+    <table>
+      <thead><tr>
+        <th style="text-align:center;">#</th>
+        <th>ชื่อ-นามสกุล</th>
+        <th class="r">ยอดเก็บได้</th>
+        <th class="r col-share">ส่วนแบ่งเบิก</th>
+        <th class="r">คงเหลือ/คน</th>
+        <th class="r">ความคืบหน้า</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr>
+        <td colspan="2">รวมทั้งหมด (${students.length} คน)</td>
+        <td>${fmt(ts)}</td>
+        <td class="col-share"></td>
+        <td style="color:var(--green);">${fmt(bs)}</td>
+        <td></td>
+      </tr></tfoot>
+    </table>`;
+}
+
+function filterTable() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  if (!q) { renderTable(all); document.getElementById('tbl-meta').textContent=all.length+' คน'; return; }
+  const f = all.filter(s => s.fname.toLowerCase().includes(q)||s.lname.toLowerCase().includes(q)||s.id.includes(q)||(s.prefix+s.fname+s.lname).toLowerCase().includes(q));
+  renderTable(f);
+  document.getElementById('tbl-meta').textContent=`${f.length} / ${all.length} คน`;
+}
+
+loadData();
+</script>
+</body>
+</html>
